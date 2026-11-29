@@ -61,6 +61,11 @@ class SecurityMiddleware:
         return any(address in network for network in self.proxies)
 
     def transport(self, scope, headers):
+        if self.config.proxy_mode == "render_free":
+            # Render Free cannot receive private ingress; its public edge redirects
+            # HTTP to HTTPS. No request-supplied proxy metadata is trusted here.
+            # All callers share a conservative bucket rather than an invented IP.
+            return "render-public-ingress", "https"
         try:
             peer = canonical_ip(scope["client"][0])
         except (ValueError, TypeError, KeyError):

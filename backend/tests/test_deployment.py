@@ -76,11 +76,16 @@ class DeploymentTests(unittest.TestCase):
     def test_render_configuration_does_not_automate_migrations_or_share_credentials(self):
         config=json.loads((deploy.BACKEND.parent/'render.yaml').read_text())['services'][0]
         self.assertEqual(config['rootDir'],'backend');self.assertEqual(config['plan'],'free')
+        self.assertEqual(config['region'],'singapore');self.assertEqual(config['numInstances'],1)
         self.assertEqual(config['autoDeployTrigger'],'off');self.assertNotIn('preDeployCommand',config)
         self.assertNotIn('healthCheckPath',config)  # Default TCP probe; no HTTP/HTTPS exemption.
         self.assertIn('check-runtime && python -m app.serve',config['startCommand'])
         variables={v['key']:v for v in config['envVars']}
         self.assertNotIn('MIGRATION_DATABASE_URL',variables)
+        self.assertEqual(variables['PROXY_MODE']['value'],'render_free')
+        self.assertEqual(variables['TRUSTED_PROXIES']['value'],'[]')
+        self.assertEqual(variables['RENDER_PUBLIC_INGRESS_ONLY']['value'],'true')
+        self.assertFalse(variables['EXPECTED_RENDER_SERVICE_ID']['sync'])
         self.assertFalse(variables['DATABASE_URL']['sync']);self.assertFalse(variables['JWT_SECRET_KEY']['sync'])
 
     def test_bootstrap_refuses_existing_tables_and_never_contains_a_password(self):

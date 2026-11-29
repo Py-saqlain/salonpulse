@@ -3,6 +3,7 @@
     "type": "web",
     "name": "salonpulse-api",
     "runtime": "python",
+    "region": "singapore",
     "rootDir": "backend",
     "plan": "free",
     "numInstances": 1,
@@ -23,9 +24,12 @@
       {"key": "JWT_ISSUER", "sync": false},
       {"key": "CORS_ORIGINS", "sync": false},
       {"key": "TRUSTED_HOSTS", "sync": false},
-      {"key": "TRUSTED_PROXIES", "sync": false},
       {"key": "DEPLOY_DATABASE_HOST", "sync": false},
-      {"key": "DEPLOY_DATABASE_NAME", "value": "salonpulse_prod"}
+      {"key": "DEPLOY_DATABASE_NAME", "value": "salonpulse_prod"},
+      {"key": "PROXY_MODE", "value": "render_free"},
+      {"key": "RENDER_PUBLIC_INGRESS_ONLY", "value": "true"},
+      {"key": "EXPECTED_RENDER_SERVICE_ID", "sync": false},
+      {"key": "TRUSTED_PROXIES", "value": "[]"}
     ]
   }]
 }

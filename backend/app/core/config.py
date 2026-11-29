@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 from typing import Literal
 from urllib.parse import urlsplit
@@ -37,6 +38,9 @@ class Settings(BaseSettings):
     cors_origins: list[str] = Field(default_factory=lambda: ["http://localhost:5173"])
     trusted_hosts: list[str] = Field(default_factory=lambda: ["localhost", "127.0.0.1", "[::1]", "testserver"])
     trusted_proxies: list[str] = Field(default_factory=list)
+    proxy_mode: Literal["explicit", "render_free"] = "explicit"
+    render_public_ingress_only: bool = False
+    expected_render_service_id: str | None = None
     https_only: bool | None = None
     docs_enabled: bool | None = None
     jwt_issuer: str | None = Field(default=None, min_length=1, max_length=200)
@@ -94,6 +98,22 @@ class Settings(BaseSettings):
             self.login_rate_limit = 10 if self.production else 120
         if self.registration_rate_limit is None:
             self.registration_rate_limit = 5 if self.production else 60
+        if self.proxy_mode == "render_free":
+            host = os.environ.get("RENDER_EXTERNAL_HOSTNAME", "")
+            checks = {
+                "RENDER_MODE_REQUIRES_PRODUCTION_HTTPS": self.production and self.https_only,
+                "RENDER_MODE_REQUIRES_EMPTY_TRUSTED_PROXIES": not self.trusted_proxies,
+                "RENDER_PUBLIC_INGRESS_ONLY_REQUIRED": self.render_public_ingress_only,
+                "RENDER_PLATFORM_REQUIRED": os.environ.get("RENDER") == "true",
+                "EXPECTED_RENDER_SERVICE_ID_MISMATCH": bool(re.fullmatch(r"srv-[a-z0-9]+", self.expected_render_service_id or ""))
+                    and os.environ.get("RENDER_SERVICE_ID") == self.expected_render_service_id,
+                "RENDER_HOST_IDENTITY_MISMATCH": bool(re.fullmatch(r"[a-z0-9-]+\.onrender\.com", host))
+                    and self.trusted_hosts == [host]
+                    and os.environ.get("RENDER_EXTERNAL_URL") == "https://" + host,
+            }
+            for code, valid in checks.items():
+                if not valid:
+                    raise ValueError(code)
         if not self.production:
             return self
         if self.debug or not self.https_only:

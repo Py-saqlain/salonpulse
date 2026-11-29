@@ -183,6 +183,10 @@ separate protected release job/operator is the chosen boundary here. See
 
 ## 3. Render backend
 
+For the current Free-only backend deployment, follow the concise
+[Render dashboard checklist](render-free.md), including the pinned public-ingress
+contract and shared authentication limits. The Blueprint now pins Singapore to match Neon.
+
 1. Connect GitHub `Py-saqlain/salonpulse`, branch `main`. Review `render.yaml`
    before creating a Blueprint; leave automatic deployment off.
 2. Root Directory: `backend`. Python: `3.13.17`. Build command:
@@ -208,7 +212,7 @@ separate protected release job/operator is the chosen boundary here. See
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` |
 | `CORS_ORIGINS` | JSON array of exact frontend origins, e.g. `["https://salon.example"]` |
 | `TRUSTED_HOSTS` | JSON array of exact API hosts, e.g. `["api.salon.example","YOUR-SERVICE.onrender.com"]` |
-| `TRUSTED_PROXIES` | JSON array of **verified ingress transport IPs/narrow CIDRs**; must be confirmed with Render for the actual topology |
+| `TRUSTED_PROXIES` | `[]` in pinned Render Free mode; otherwise independently verified peers |
 | `PYTHONDONTWRITEBYTECODE` | `1` |
 | `PYTHON_VERSION` | `3.13.17` |
 
@@ -218,33 +222,19 @@ Optional security tunables retain safe production defaults: `LOGIN_RATE_LIMIT=10
 `AUTH_MAX_BODY_BYTES=16384`. `APP_NAME` defaults to `SalonPulse API`.
 
 The launch preflight checks the role's actual privileges/table ownership and exact
-migration head read-only. It fails closed for missing proxy configuration,
+migration head read-only. It fails closed for invalid transport configuration,
 incorrect endpoints, a pooled endpoint, owner/admin credentials or unexpected
 runtime grants. It never prints URLs/passwords or changes schema at startup.
 
-### Required Render proxy verification before traffic
+### Render Free ingress
 
-Render terminates TLS before the HTTP application. Obtain confirmation of the
-actual transport peer addresses/ranges and header sanitation from Render for your
-service. Configure only those ranges and ensure the first trusted edge overwrites
-client-supplied forwarding headers. Do not guess private ranges, use Render egress
-IP lists as ingress trust, trust `0.0.0.0/0`, set `FORWARDED_ALLOW_IPS=*`, or disable
-HTTPS enforcement. If a trustworthy boundary cannot be confirmed, deployment is
-blocked until a reviewed ingress topology is available. Nonempty CIDRs alone do
-not prove a secure network boundary.
+Use the pinned public-only `render_free` transport mode described in
+[the Render checklist](render-free.md#secure-render-free-ingress). It ignores all
+forwarded headers and uses aggregate authentication limits, with no guessed proxy
+addresses. `HTTPS_ONLY` remains enabled. This mode is restricted to Free public
+services; review the trust boundary before changing instance plans or ingress.
+The default `explicit` mode still requires independently verified proxy peers.
 
-The secure launcher disables Uvicorn proxy rewriting/access logs. The application
-alone validates forwarded scheme/client IP from verified peers. Verify real TLS,
-host validation, allowed/disallowed CORS, spoofed-forwarding rejection and rate
-limiting on the deployed service before launch. No credentials or request bodies
-should enter independent Render/proxy/monitoring logs.
-
-The Blueprint intentionally omits `healthCheckPath`: Render defaults to a TCP
-probe. TCP verifies a listening server, not application/database readiness. After
-the exact HTTPS-forwarding/Host behavior of Render's probes is confirmed, enable
-`/health/db` as an HTTP probe only if it passes the same security policy. Do not
-add a general HTTP exemption. Use external HTTPS checks of `/health` and
-`/health/db` as release gates in all cases. See [Render health checks](https://render.com/docs/health-checks).
 
 ### Pooling
 

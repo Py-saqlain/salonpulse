@@ -13,8 +13,9 @@ def main():
     from pydantic_settings import SettingsError
     try:
         from app.core.config import settings  # validate before server startup
-    except (ValidationError, SettingsError, ValueError):
-        print("Invalid application configuration; review deployment settings privately.", file=sys.stderr)
+    except (ValidationError, SettingsError, ValueError) as error:
+        from app.deployment import safe_diagnostic
+        print("Invalid application configuration [" + safe_diagnostic(error) + "]. No private values logged.", file=sys.stderr)
         return 78
     import uvicorn
     uvicorn.run("app.main:app", host=arguments.host, port=arguments.port, workers=1,
