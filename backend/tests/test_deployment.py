@@ -82,6 +82,8 @@ class DeploymentTests(unittest.TestCase):
         self.assertIn('check-runtime && python -m app.serve',config['startCommand'])
         variables={v['key']:v for v in config['envVars']}
         self.assertNotIn('MIGRATION_DATABASE_URL',variables)
+        self.assertEqual(variables['SALONPULSE_DEBUG']['value'],'false')
+        self.assertNotIn('DEBUG',variables)
         self.assertEqual(variables['PROXY_MODE']['value'],'render_free')
         self.assertEqual(variables['TRUSTED_PROXIES']['value'],'[]')
         self.assertEqual(variables['RENDER_PUBLIC_INGRESS_ONLY']['value'],'true')

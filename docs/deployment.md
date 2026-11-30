@@ -200,7 +200,7 @@ contract and shared authentication limits. The Blueprint now pins Singapore to m
 | Variable | Required production value |
 | --- | --- |
 | `APP_ENV` | `production` |
-| `DEBUG` | `false` |
+| `SALONPULSE_DEBUG` | `false` |
 | `HTTPS_ONLY` | `true` |
 | `DOCS_ENABLED` | `false` |
 | `DATABASE_URL` | Secret runtime URL, user **salonpulse_runtime**, direct Neon host, database `salonpulse_prod`, `sslmode=verify-full&sslrootcert=/etc/ssl/certs/ca-certificates.crt` |
@@ -290,7 +290,7 @@ The local DB tests deliberately refuse hosted database targets.
 
 ```powershell
 Set-Location 'D:\PROJECTS\Portfolio Projects\salonpulse\backend'
-$env:DEBUG = 'false'
+$env:SALONPULSE_DEBUG = 'false'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:SALONPULSE_RUN_DB_TESTS = '1'
 .\.venv\Scripts\python.exe -B -m unittest discover -s tests -v

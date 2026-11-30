@@ -65,7 +65,7 @@ or slash. These two labels are explanatory, not environment variable names.
 | `PYTHON_VERSION` | `3.13.17` |
 | `PYTHONDONTWRITEBYTECODE` | `1` |
 | `APP_ENV` | `production` |
-| `DEBUG` | `false` |
+| `SALONPULSE_DEBUG` | `false` |
 | `HTTPS_ONLY` | `true` |
 | `DOCS_ENABLED` | `false` |
 | `DATABASE_URL` | Secret value from the private Render runtime file |
@@ -205,3 +205,47 @@ These are platform-contract simulations, not a claim that the hosted Render
 revision has been redeployed. Local `.env` and cloud runtime/migration credential
 values remain unchanged; only the private Render file's public transport settings
 were updated. Production-secret scans of source and build output pass.
+
+## Debug environment precedence and the startup parsing fix
+
+Set the **service-level** variable `SALONPULSE_DEBUG=false` (literal boolean text,
+no quotes/spaces). Remove `DEBUG`/`debug` and case-variant duplicates from the
+service and linked groups where practical; SalonPulse retains generic `DEBUG`
+only for backward compatibility. Do not override platform-provided variables.
+Use Save, rebuild, and deploy so the new source and settings are deployed together.
+Keep APP_ENV=production and HTTPS_ONLY=true; build/start commands are unchanged.
+
+Pydantic accepts exact `false`, `False`, `0`, `off` and `no`. It rejects `release`,
+literal quoted `"false"` and whitespace-padded boolean text. Invalid values are
+never silently replaced with false. A real inherited non-boolean DEBUG in the
+local execution environment reproduced the old failure despite a valid dotenv
+DEBUG=false. This confirms a generic-name collision, not a boolean-parser defect.
+The remote deployment's winning value/source cannot be proven from the supplied
+field-only log; no Render runtime environment was dumped or accessed.
+
+Priority remains explicit constructor > process environment > dotenv > default.
+Within a source, SALONPULSE_DEBUG wins over DEBUG. A legacy process DEBUG can still
+override a namespaced value found only in a lower-priority dotenv file: configure
+the namespaced variable on Render itself. Programmatic `debug=` and model-dump
+revalidation remain supported. Production/staging still reject effective true.
+
+Safe startup diagnostics identify process/dotenv/default, selected known variable
+name, boolean validity, conflicting case variants and quoting/whitespace flags.
+No value, private path, credentials or environment dump is logged. The effective
+process environment cannot reveal whether a provider group or parent shell
+originally supplied a value. Render guarantees service-level values override
+linked groups, but collisions between groups have no guaranteed precedence.
+Save-only changes do not reach the running service until its next deploy. Sources:
+[Pydantic settings priority](https://docs.pydantic.dev/latest/concepts/pydantic_settings/#field-value-priority),
+[Render environment precedence and deploy choices](https://render.com/docs/configure-environment-variables).
+
+This follow-up uses only database-free tests and makes no connections, migrations,
+or writes to either database. Earlier database verification above is historical.
+
+Follow-up verification: 265 backend tests discovered, **141 passed and 124 live
+DB tests skipped**; all 11 new debug regressions pass, including a real local HTTP
+startup with malformed inherited DEBUG and valid SALONPULSE_DEBUG. All 105
+frontend tests, TypeScript, production build, pip check, UTF-8 checks and secret
+scan pass. No database checks were run in this follow-up and neither database
+was modified. The private Render template now uses SALONPULSE_DEBUG=false while
+all credential values and local/migration configuration are preserved.

@@ -14,7 +14,7 @@
       {"key": "PYTHON_VERSION", "value": "3.13.17"},
       {"key": "PYTHONDONTWRITEBYTECODE", "value": "1"},
       {"key": "APP_ENV", "value": "production"},
-      {"key": "DEBUG", "value": "false"},
+      {"key": "SALONPULSE_DEBUG", "value": "false"},
       {"key": "HTTPS_ONLY", "value": "true"},
       {"key": "DOCS_ENABLED", "value": "false"},
       {"key": "ACCESS_TOKEN_EXPIRE_MINUTES", "value": "30"},

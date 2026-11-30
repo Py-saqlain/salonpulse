@@ -55,7 +55,7 @@ class RenderIngressTests(unittest.TestCase):
         private='private-value-must-never-appear'
         with patch.dict(os.environ,{},clear=True):
             try:Settings(_env_file=None,debug=private)
-            except ValidationError as error:self.assertEqual(deployment.safe_diagnostic(error),'SETTINGS_INVALID:DEBUG')
+            except ValidationError as error:self.assertTrue(deployment.safe_diagnostic(error).startswith('SETTINGS_INVALID:DEBUG; debug_source='))
         output=io.StringIO()
         with patch.object(deployment,'check_runtime',side_effect=RuntimeError(private)),redirect_stderr(output):
             self.assertEqual(deployment.main(['check-runtime']),78)

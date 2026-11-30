@@ -4,16 +4,18 @@ Run commands below from `backend/` in Windows PowerShell. Use the existing
 virtual environment; no PostgreSQL tables are created by this application.
 
 ```powershell
+$env:SALONPULSE_DEBUG = 'false'
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m pip check
-$env:DEBUG = 'false'
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --no-proxy-headers --no-access-log --no-server-header
 ```
 
 With the environment activated, the startup command is also
 `python -m uvicorn app.main:app --reload --no-proxy-headers --no-access-log --no-server-header`. This machine previously inherited
-`DEBUG=release`; the explicit override above supplies a valid boolean.
+`DEBUG=release`; the application-specific `SALONPULSE_DEBUG` override above
+prevents that unrelated variable from controlling SalonPulse. Legacy `DEBUG` is
+still accepted only when the namespaced setting is absent from the same source.
 
 ## Private local configuration
 
@@ -81,7 +83,7 @@ models are registered through `app.models` before metadata is inspected.
 From `backend/`, inspect the revision and database state with:
 
 ```powershell
-$env:DEBUG = 'false'
+$env:SALONPULSE_DEBUG = 'false'
 .\.venv\Scripts\python.exe -m alembic heads
 .\.venv\Scripts\python.exe -m alembic history
 .\.venv\Scripts\python.exe -m alembic current
@@ -116,7 +118,7 @@ The default suite does not connect to PostgreSQL. To include the live integrity
 tests, run from `backend/` with the private `.env` configured:
 
 ```powershell
-$env:DEBUG = 'false'
+$env:SALONPULSE_DEBUG = 'false'
 $env:SALONPULSE_RUN_DB_TESTS = '1'
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 Remove-Item Env:SALONPULSE_RUN_DB_TESTS
@@ -411,7 +413,7 @@ staff remain explicitly unconfigured; no all-day availability is inferred.
 Prior migrations are unchanged. Apply from `backend` with the existing venv:
 
 ```powershell
-$env:DEBUG = "false" # process-only override if DEBUG=release is inherited
+$env:SALONPULSE_DEBUG = "false" # process-only override if DEBUG=release is inherited
 .\.venv\Scripts\python.exe -m alembic upgrade head
 ```
 
@@ -527,7 +529,7 @@ external settlement checks, so existing receipts remain a local accounting recor
 For real HTTP verification from `backend`:
 
 ```powershell
-$env:DEBUG = 'false'
+$env:SALONPULSE_DEBUG = 'false'
 $env:SALONPULSE_RUN_DB_TESTS = '1'
 .\.venv\Scripts\python.exe -B tests/live_payments.py
 ```

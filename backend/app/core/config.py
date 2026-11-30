@@ -5,7 +5,7 @@ from urllib.parse import urlsplit
 from ipaddress import ip_address, ip_network
 import re
 
-from pydantic import Field, SecretStr, field_validator, model_validator
+from pydantic import AliasChoices, Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -26,11 +26,14 @@ class Settings(BaseSettings):
         env_ignore_empty=True,
         extra="ignore",
         hide_input_in_errors=True,
+        populate_by_name=True,
     )
 
     app_name: str = Field(default="SalonPulse API", min_length=1)
     app_env: Literal["development", "test", "staging", "production"] = "development"
-    debug: bool = False
+    # Prefer a namespaced key; generic DEBUG may be inherited from other tools.
+    # Native boolean validation remains strict about malformed strings.
+    debug: bool = Field(default=False, validation_alias=AliasChoices("SALONPULSE_DEBUG", "DEBUG"))
     # SQLAlchemy URL: postgresql+psycopg://...; optional for liveness/docs startup.
     database_url: SecretStr | None = None
     jwt_secret_key: SecretStr | None = None

@@ -28,7 +28,7 @@ def safe_diagnostic(error):
     if isinstance(error, DeploymentError):
         return error.code
     if isinstance(error, ValidationError):
-        fields = {'app_name','app_env','debug','database_url','jwt_secret_key',
+        fields = {'SALONPULSE_DEBUG','app_name','app_env','debug','database_url','jwt_secret_key',
                   'cors_origins','trusted_hosts','trusted_proxies','proxy_mode',
                   'render_public_ingress_only','expected_render_service_id',
                   'https_only','docs_enabled','jwt_issuer','jwt_audience',
@@ -38,7 +38,11 @@ def safe_diagnostic(error):
             include_input=False, include_context=False, include_url=False)
             if e['loc'] and e['loc'][0] in fields})
         if names:
-            return 'SETTINGS_INVALID:' + ','.join(names)
+            code = 'SETTINGS_INVALID:' + ','.join(names)
+            if {'DEBUG', 'SALONPULSE_DEBUG'} & set(names):
+                from app.core.config_diagnostics import debug_source_summary
+                code += '; ' + debug_source_summary()
+            return code
         render_codes = ('RENDER_MODE_REQUIRES_PRODUCTION_HTTPS',
                         'RENDER_MODE_REQUIRES_EMPTY_TRUSTED_PROXIES',
                         'RENDER_PUBLIC_INGRESS_ONLY_REQUIRED','RENDER_PLATFORM_REQUIRED',
@@ -173,7 +177,8 @@ def check_runtime():
         raise DeploymentError('APP_ENV_MUST_BE_PRODUCTION')
     if settings.proxy_mode == 'explicit' and not settings.trusted_proxies:
         raise DeploymentError('PROXY_CONFIGURATION:configure verified peers or pinned Render Free mode')
-    print('Runtime settings and transport policy verified.')
+    from app.core.config_diagnostics import debug_source_summary
+    print('Runtime settings and transport policy verified; ' + debug_source_summary())
     url = target_url(settings.database_url, os.environ.get('DEPLOY_DATABASE_HOST', ''),
                      os.environ.get('DEPLOY_DATABASE_NAME', ''), 'salonpulse_runtime')
     ca = url.query['sslrootcert']
