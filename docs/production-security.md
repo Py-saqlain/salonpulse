@@ -1,9 +1,9 @@
 # Production security and deployment contract
 
 The application validates `APP_ENV=production` and `staging` with the same policy.
-This is application hardening, not verification of a deployed TLS/proxy/network
-environment. No production deployment or real production credentials were used
-in local verification.
+The original hardening checks below were local. Hosted portfolio verification
+now supplements them; see release-verification.md and deployment.md. This is not
+an independent penetration test or a commercial-readiness certification.
 
 ## Configuration
 
@@ -197,3 +197,22 @@ suite compares application record IDs against its starting baseline; overlapping
 fixture creation/cleanup correctly trips those guards even when functional
 assertions pass. Never remove those guards or delete unrelated records to make a
 check pass. After each suite, confirm cleanup before starting the next one.
+
+
+## Current hosted portfolio qualification
+
+Render Free uses the pinned render_free contract in deployment.md: verified
+platform identity/HTTPS origin, one exact derived host, forwarded headers ignored
+and service-wide process-local auth budgets. Explicit verified-peer mode remains
+available for separately reviewed ingress. Never guess CIDRs or enable wildcard
+proxy trust. SALONPULSE_DEBUG is preferred over generic inherited DEBUG.
+
+Auth requests allow 65 seconds for a cold start and show delayed accessible
+feedback. Other business requests retain 15-second timeouts. No mutating request
+is automatically retried. Bounded Retry-After feedback preserves rate limits.
+
+Day 10 verification includes live permission/tenant checks and lost committed
+payment-response recovery, with exact counts in release-verification.md. Runtime
+Neon permissions/TLS and both migration comparisons are verified read-only.
+Current private DB/JWT/demo secrets are scanned without printing them. No claim
+is made that this catches unknown historical secrets or replaces external review.

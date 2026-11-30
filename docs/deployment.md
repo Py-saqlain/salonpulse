@@ -341,7 +341,9 @@ recorded above; do not repeat it on the migrated database.
 At the Task 5A boundary, role policies and the migration operator had only been
 tested with mocks/guards; no role scripts had been applied. Task 5B subsequently
 verified Neon as recorded at the top of this document. Render/Vercel deployment,
-managed TLS/ingress and hosted browser checks remain pending. No Render Blueprint
+At that historical preparation stage, managed TLS/ingress and hosted browser
+checks were still pending; the later Vercel and Day 10 sections record completion.
+No Render Blueprint
 or Vercel deployment has been submitted to a hosting account.
 
 ## Vercel Hobby portfolio deployment
@@ -430,3 +432,24 @@ build, hosted npm audit (zero findings) and deployment-policy checks passed.
 Both backend health endpoints remain mandatory public release checks. Render
 Free can sleep and the conservative shared auth limits still apply; Hobby/Free
 hosting provides a portfolio preview rather than a commercial availability SLA.
+
+
+## Day 10 MVP release and demonstration data
+
+The final screenshots, acceptance evidence and commercial prerequisites are in
+release-verification.md, demo-guide.md and production-readiness.md. The additive
+operator fixture tool creates only a labelled synthetic tenant with privately
+generated owner/staff logins. Never import real contacts or publish that manifest.
+Its matching state is required for a repeat run; edits/history are preserved.
+
+No new database migration is required for Day 10. Revision remains 795150f8a1a2.
+Local regressions use rollbacks/disposable marked schemas, never hosted tables.
+The intentional demo payment/audit history remains; the isolation probe is cleaned.
+The UI now allows slow public auth requests up to 65 seconds, displays wake-up
+feedback after four seconds and reports bounded Retry-After values without
+automatically replaying a mutation. Existing HTTPS/CORS/CSP/secret boundaries stay.
+
+A frontend source push triggers the existing Vercel project build. Backend demo
+operator modules do not add routes or require a web-process migration. Render
+auto-deploy remains manual; no dashboard/security changes are required by this
+release. The tag v1.0.0-mvp marks the verified portfolio MVP, not commercial approval.

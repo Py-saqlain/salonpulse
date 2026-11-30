@@ -5,6 +5,7 @@ virtual environment; no PostgreSQL tables are created by this application.
 
 ```powershell
 $env:SALONPULSE_DEBUG = 'false'
+.\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m pip check

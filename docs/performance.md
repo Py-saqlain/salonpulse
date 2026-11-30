@@ -95,7 +95,7 @@ Run from `backend/` using the existing virtual environment and private local
 configuration. No credentials appear in these commands or saved results.
 
 ```powershell
-$env:DEBUG = 'false'
+$env:SALONPULSE_DEBUG = 'false'
 $env:PYTHONDONTWRITEBYTECODE = '1'
 $env:SALONPULSE_RUN_DB_TESTS = '1'
 .\.venv\Scripts\python.exe -B tests/performance_probe.py ../docs/performance-optimized.json --optimized

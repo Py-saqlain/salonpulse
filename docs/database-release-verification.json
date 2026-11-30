@@ -1,0 +1,22 @@
+{
+  "neon_tls": true,
+  "runtime_permissions": "passed",
+  "tables": 9,
+  "revision": "795150f8a1a2",
+  "schema_drift": false,
+  "audit_trigger_enabled": true,
+  "synthetic_demo_counts": {
+    "audit_logs": 40,
+    "customers": 8,
+    "appointments": 23,
+    "payment_intents": 3,
+    "users": 2,
+    "payments": 19,
+    "services": 6,
+    "staff": 3
+  },
+  "existing_credentials_changed": false,
+  "final_reconciliation_consistent": true,
+  "temporary_isolation_probes_remaining": 0,
+  "pending_demo_payment_intents": 0
+}

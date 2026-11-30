@@ -10,7 +10,7 @@ Start the configured backend in a separate terminal:
 
 ```powershell
 Set-Location 'D:\PROJECTS\Portfolio Projects\salonpulse\backend'
-$env:DEBUG = 'false' # process-only override for an inherited DEBUG=release
+$env:SALONPULSE_DEBUG = 'false' # process-only override for an inherited DEBUG=release
 .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --no-proxy-headers --no-access-log --no-server-header
 ```
 
@@ -327,3 +327,13 @@ security/cache headers. Set the public `VITE_API_BASE_URL` and match its exact
 origin in CSP `connect-src`; mismatches fail the hosting build. No backend secrets
 belong in Vercel environment variables. See [the deployment runbook](../docs/deployment.md)
 for exact hosting setup, previews, CORS, DNS and release checks.
+
+
+## Portfolio release behavior
+
+The live noncommercial demo is https://salonpulse-omega.vercel.app. Auth requests
+allow 65 seconds for Render Free wake-up and display a status after four seconds;
+business requests retain a 15-second budget. No mutations are automatically
+retried. A 429 displays a validated Retry-After value. JWTs stay in memory.
+See docs/demo-guide.md and docs/release-verification.md at the repository root
+for private synthetic setup and actual final test counts.

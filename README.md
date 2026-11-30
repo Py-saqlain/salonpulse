@@ -1,181 +1,177 @@
 # SalonPulse
 
-Mobile-first salon management for barbershops and beauty salons in Pakistan.
-The existing monorepo contains a React/TypeScript/Vite/Tailwind frontend and a
-FastAPI/SQLAlchemy/psycopg/PostgreSQL backend.
+**A salon's working day, from the first booking to the last receipt.**
 
-Implemented workflows include registration/login, business-scoped customers,
-staff and working hours, services, appointments, walk-ins, receipt recording and
-revenue reporting. Tokens remain in memory; refreshing requires login again.
+[Live portfolio demo](https://salonpulse-omega.vercel.app) · [API health](https://salonpulse-api.onrender.com/health) · [Demo walkthrough](docs/demo-guide.md) · [Production readiness](docs/production-readiness.md)
 
-- [Frontend setup and browser verification](frontend/README.md)
-- [Backend configuration, API contracts and migrations](backend/README.md)
-- [Vercel, Render and Neon deployment](docs/deployment.md)
-- [Performance, mobile coverage and load testing](docs/performance.md)
-- API entry point: `backend/app/main.py`; interactive docs: `/docs`.
-- Private `.env`, virtual environments, caches, dependencies and build output are
-  Git-ignored. Never put real credentials in tracked examples or frontend settings.
+SalonPulse is a mobile-first, multi-tenant salon-management MVP for Pakistani
+barbershops and beauty salons. It brings appointment books, customer notes and
+payment records into one workspace, with PKR pricing and Pakistan-local time.
+The hosted version is a **noncommercial portfolio demonstration**, not a service
+accepting paying salons.
 
-## Windows PowerShell: existing development checkout
+![Actual dashboard with synthetic salon data](docs/images/dashboard-desktop.png)
 
-Use Node.js 24 and the existing native Windows Python virtual environment. Before
-first use, configure PostgreSQL and private backend settings using the backend
-README. Do not overwrite an existing `backend/.env`. The frontend uses
-`VITE_API_BASE_URL` (default `http://127.0.0.1:8000`); this setting is public and
-must never contain secrets. Dependencies are installed; if rebuilding them on a
-new checkout, use `npm.cmd ci` in frontend and the backend requirements file.
+## What works
 
-Frontend terminal:
+- **Customers:** searchable records, create/edit, protected deletion, normalized
+  optional Pakistani phones and appointment-derived visit history.
+- **Staff:** specialties, active status and weekly hours; deactivation confirmation
+  preserves upcoming bookings. Employee records are separate from login accounts.
+- **Services:** categories, descriptions, durations, Decimal PKR prices and booked
+  price/duration snapshots. Active names are unique within a business.
+- **Appointments:** scheduled bookings, walk-ins, editing, cancellation,
+  completion, filters and duration-based conflicts within working hours.
+- **Payments:** partial/full cash, bank transfer, JazzCash and Easypaisa receipts;
+  overpayment prevention, idempotency and refresh-safe recovery. These are manual
+  records, **not payment gateway integrations**.
+- **Reporting:** collected revenue, method breakdown, trends, outstanding balances,
+  staff workload, append-only audit history and financial reconciliation.
+- **Controls:** owner/staff permissions, tenant-scoped queries, composite foreign
+  keys and transaction serialization.
+
+| Desktop analytics | Mobile payments |
+| --- | --- |
+| ![Actual analytics](docs/images/analytics-desktop.png) | ![Actual mobile payment dialog](docs/images/payment-mobile.png) |
+
+Screenshots are from the hosted app using deliberately labelled synthetic data.
+No real contacts or credentials are shown. More screens:
+[appointments](docs/images/appointments-desktop.png), [customers](docs/images/customers-desktop.png),
+[staff](docs/images/staff-desktop.png), [services](docs/images/services-desktop.png),
+[audit](docs/images/audit-desktop.png).
+
+## Architecture
+
+```mermaid
+flowchart LR
+    Browser[React + TypeScript / Vite] -->|HTTPS JSON + memory-only Bearer token| API[FastAPI]
+    API --> Auth[Verified user and business context]
+    Auth --> Tenant[Business-scoped SQLAlchemy queries]
+    Tenant -->|psycopg / verified TLS| DB[(PostgreSQL on Neon)]
+    Vercel[Vercel Hobby: static frontend] --- Browser
+    Render[Render Free: one API process] --- API
+```
+
+A shared schema uses required `business_id` ownership derived from the database
+user. Composite foreign keys prevent cross-business appointment references.
+Business locks serialize booking/payment writes; consistent reporting uses shared
+locks. This favors small-salon correctness, not unlimited concurrency.
+[Database relationships](docs/architecture.md).
+
+Nine tables: businesses, users, customers, staff, services, appointments,
+payments, payment_intents and audit_logs.
+
+## Technology
+
+| Layer | Implementation |
+| --- | --- |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS, lucide-react |
+| API | Python 3.13, FastAPI, Pydantic Settings |
+| Data | PostgreSQL 17, typed SQLAlchemy ORM, psycopg 3, Alembic |
+| Security | Argon2id via pwdlib, HS256 via PyJWT, explicit CORS/CSP/hosts |
+| Hosting | Vercel Hobby + Render Free + Neon; portfolio use only |
+| Verification | Python unittest, Node test runner, PostgreSQL and Chrome CDP |
+
+## Security boundaries
+
+Passwords are hashed. JWTs stay in memory; roles/business membership come from
+live users. Financial history, analytics, audit and reconciliation are owner-only;
+staff can record receipts and see necessary balances. Receipt/audit writes commit
+atomically. Browser recovery stores only opaque, scoped intent IDs.
+
+Production requires HTTPS, independent secrets, verified database TLS and exact
+origins. Render Free uses pinned public ingress, ignores forwarded headers and
+applies conservative **shared** auth limits. Runtime/migration roles are separate.
+Secrets are ignored and never Vite variables. No external security audit or
+PostgreSQL RLS enforcement is claimed.
+
+## Run locally: Windows PowerShell
+
+Prerequisites: Node 24, Python 3.13 and PostgreSQL 17 with a dedicated local
+`salonpulse_dev` database/application role. Reuse existing private settings and
+virtual environments; the creation commands below are for a fresh checkout.
 
 ```powershell
-Set-Location 'D:\PROJECTS\Portfolio Projects\salonpulse\frontend'
+git clone https://github.com/Py-saqlain/salonpulse.git
+Set-Location salonpulse
+Set-Location backend
+py -3.13 -m venv .venv
+$env:SALONPULSE_DEBUG = 'false'
+.\.venv\Scripts\python.exe -m pip install --upgrade pip==26.3
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+notepad .env
+# Privately configure the local DATABASE_URL and JWT_SECRET_KEY first.
+# Verify the dedicated local database target before migrating.
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.serve --host 127.0.0.1 --port 8000
+```
+
+In another terminal, starting at the repository root:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+$env:VITE_API_BASE_URL = 'http://127.0.0.1:8000'
 npm.cmd run dev -- --host 127.0.0.1
 ```
 
-Backend terminal:
+Open http://127.0.0.1:5173. Local docs: http://127.0.0.1:8000/docs.
+[Backend configuration and private secret setup](backend/README.md).
+VITE_* values are public: never put database/JWT credentials in them.
+
+## Verification and measured improvements
+
+[Release evidence](docs/release-verification.md): **274 backend tests**,
+**107 frontend tests**, **107 live API checks**, and
+**120 live browser checks**. These are separate suites, not
+coverage percentages. TypeScript, builds, dependency consistency, read-only schema
+comparisons and credential scans are recorded there.
+
+| Recorded local stress profile | Before | Optimized |
+| --- | ---: | ---: |
+| Dashboard catalog requests | 252 | 1 bounded workspace request |
+| Records materialized | 25,200 | 25 |
+| Response bytes | 11,796,638 | 6,181 |
+| Mixed-read p95, 10 concurrent workers | 1,501.74 ms | 627.95 ms |
+
+These are recorded local synthetic results, not hosted latency promises. Response
+shapes differ deliberately. The current production entry chunk is about
+**264 KB / 84 KB gzip**, with screens loaded separately.
+[Raw measurements, workload and caveats](docs/performance.md).
+
+From `backend/`:
 
 ```powershell
-Set-Location 'D:\PROJECTS\Portfolio Projects\salonpulse\backend'
-$env:DEBUG = 'false'
-.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --no-proxy-headers --no-access-log --no-server-header --host 127.0.0.1 --port 8000
-```
-
-Open <http://127.0.0.1:5173>. Health checks are
-<http://127.0.0.1:8000/health> and <http://127.0.0.1:8000/health/db>.
-Stop either server with Ctrl+C. Authentication and business workflows require the
-configured database, applied Alembic migrations and a private JWT signing secret.
-
-## Payments
-
-Owners and staff can record full/partial PKR payments and review appointment
-balances. Only owners can browse receipt history and financial analytics. Methods: cash, bank transfer, JazzCash and Easypaisa.
-Money is sent as decimal strings; the UI validates integer paisa. Cancelled
-appointments cannot receive new payments. API writes serialize with appointment
-changes to reject overpayments and preserve booked-price consistency.
-
-- `POST /api/appointments/{id}/payments`: record a receipt using a UUID v4
-  idempotency key; identical retries return the original receipt.
-- `GET /api/appointments/{id}/payment-summary`: necessary balances for owners/staff.
-- `GET /api/appointments/{id}/payments`: owner-only paginated history and balances.
-- `GET /api/payments/{id}`: one owner-only, tenant-scoped receipt.
-- `POST /api/appointments/{id}/payment-intents`: create a durable pending request.
-- `GET /api/appointments/{id}/payment-intents/active`: own unresolved intent.
-- `POST /api/appointments/{id}/payment-intents/{intent_id}/{action}`: reconcile,
-  confirm, cancel or acknowledge; all require the original authenticated actor.
-
-### Recovery after refresh or session loss
-
-Payment intents retain the immutable amount, method and reference on the server.
-Browser storage contains only a random intent UUID under a user/business/appointment
-UUID key; JWTs, amounts, methods and references are never persisted there. After
-refresh, log in again to the same account. Opening payments reconciles its unresolved
-intent before enabling a new submission, even if the browser pointer was cleared.
-Confirmed outcomes require explicit acknowledgment before another payment. Pending
-intents can be confirmed or cancelled; cancellation never reverses a recorded payment.
-Unknown requests are closed durably so a delayed submission cannot charge afterward.
-
-Web Locks serialize same-account tabs; unsupported browsers or unavailable/corrupt
-recovery storage block new payments safely. Server locking and uniqueness enforce
-retry safety across devices. Recovery is scoped to the recording user: another
-employee cannot reconcile their colleague's request. A deliberately new payment by
-another user is not automatically deduplicated by amount or reference. Server intents
-must be retained; deleting them would invalidate retry protection.
-
-## Revenue reporting
-
-The dashboard and Analytics page use `GET /api/analytics/revenue` for actual
-collected receipts, not unpaid or completed booking prices. Optional `date` selects
-a reporting date in the authenticated business timezone. Totals cover calendar
-days, Monday-start weeks and calendar months. A zero-filled 30-day trend and
-method breakdown share the same reporting window. Outstanding balances and
-paid/partially-paid/unpaid counts cover current non-cancelled appointments across
-all dates; they are not historical balances as of the reporting date.
-
-Cancelled appointments are excluded from outstanding balances and payment counts,
-but their existing receipts remain collected because refunds are not implemented.
-Free appointments count as paid. Financial analytics and receipt history are owner-only.
-Staff see necessary appointment balances and their own pending payment details.
-
-## Audit history and financial reconciliation
-
-Owners can open **Audit & reconciliation** for paginated, filterable operator history
-and all-time ledger checks. Staff cannot access either API or screen.
-
-- `GET /api/audit-logs?limit=20&offset=0&action=payment.recorded`: owner-only
-  history; optional `action` and `resource_id` filters. Maximum page size 100.
-- `GET /api/finance/reconciliation`: owner-only all-time receipt totals, active
-  booked/paid/outstanding values, cancelled collections and inconsistency counts.
-
-Migration `1deb66be8c11` adds immutable audit metadata. Records contain only tenant,
-operator and resource UUIDs, a fixed action and database timestamp. Payments,
-bookings/cancellations/repricing, service changes and payment-intent creation or
-cancellation append audit rows in the same transaction. Failed audit inserts roll
-back the operation; an idempotent payment replay creates no extra financial audit.
-PostgreSQL rejects UPDATE, DELETE and TRUNCATE on audit history.
-
-Reconciliation checks overpayments, missing/mismatched payment audits, inconsistent
-recovery records, future-dated receipts and exact Decimal balance equations. It
-never repairs records or compares bank/provider settlements. Cancelled receipts
-remain collected; cancelled appointments have no outstanding balance. Older
-receipts without audit attribution are flagged for review, never backfilled with
-invented operators. Audit metadata does not store old/new prices or personal data.
-
-The application role currently owns its schema and can execute privileged DDL.
-Use a separate migration owner and a restricted runtime role, retention policies,
-backups and external monitoring before treating logs as tamper-resistant against
-a database administrator. Test fixtures use disposable marked schemas; audit
-protection is never disabled to clean up records in the development schema.
-
-## Verification
-
-```powershell
-Set-Location 'D:\PROJECTS\Portfolio Projects\salonpulse\frontend'
-npm.cmd test
-npm.cmd run typecheck
-npm.cmd run build -- --mode development
-Set-Location '..\backend'
-$env:DEBUG = 'false'
-$env:PYTHONDONTWRITEBYTECODE = '1'
+$env:SALONPULSE_DEBUG = 'false'
 $env:SALONPULSE_RUN_DB_TESTS = '1'
-.\.venv\Scripts\python.exe -B -m unittest discover -s tests
+.\.venv\Scripts\python.exe -m unittest discover -s tests -v
 .\.venv\Scripts\python.exe -m pip check
-.\.venv\Scripts\python.exe -B -m alembic current
-.\.venv\Scripts\python.exe -B -m alembic check
+.\.venv\Scripts\python.exe -m alembic check
+Remove-Item Env:SALONPULSE_RUN_DB_TESTS
 ```
 
-Live database tests accept only the guarded local development database; they use
-rollback or migrated disposable schemas with guarded cleanup. Browser suites
-require the dedicated Vite server on 5174 and an isolated Chrome CDP session;
-the harness owns its API on 8010. See the frontend README.
+DB tests guard the local target and use rollback transactions or newly owned
+schemas. They skip without opt-in and never target Neon. From `frontend/`, run
+`npm.cmd test`; set the explicit HTTPS API URL before `npm.cmd run build`.
+Deployment also runs `node scripts/check-deployment.mjs`.
 
-## Remaining production work
+## Demo access and scope
 
-Payments are recorded accounting entries, with no bank/provider settlement checks,
-gateways, refunds or corrections workflow. Sensitive financial and booking changes
-now have an append-only operator audit trail. Per-business transaction locks
-serialize financial and booking operations; production load/latency testing is
-still needed. Direct SQL writers must follow the same locking/validation protocol;
-aggregate overpayment protection is enforced by application transactions rather
-than a database aggregate constraint. Deployment verification, monitoring, provider
-settlement and backup/restore drills remain production-readiness work.
+[Private setup and five-minute walkthrough](docs/demo-guide.md). Ask the maintainer
+for guided seeded access; credentials are never published. Synthetic demo history
+is retained intentionally, separately from temporary isolation probes.
 
+Refresh requires login. Render Free may cold-start, and shared auth limits can
+affect simultaneous visitors. Password reset/invitations, refunds, gateways,
+subscription billing and full operational controls are outside this MVP.
+**Do not onboard paying salons on this portfolio deployment.**
+[Commercial prerequisites](docs/production-readiness.md).
 
-## Production security
+## Project notes
 
-See [the deployment security contract](docs/production-security.md) before
-hosting. Production/staging require validated HTTPS CORS origins, exact API hosts,
-strong private JWT/database settings, PostgreSQL TLS hostname verification and
-HTTPS enforcement. Start hosted services with `python -m app.serve` behind the
-configured TLS proxy; the launcher disables Uvicorn proxy rewriting and access
-logs. Only explicitly trusted proxy CIDRs can supply client IP/scheme metadata.
-Authentication endpoints enforce bounded per-process limits and return HTTP 429
-with Retry-After. A shared ingress limiter is required for multiple replicas.
-
-Local development remains HTTP-compatible. The verification command above uses
-an explicitly development-mode bundle for local preview. For production, set the
-public `VITE_API_BASE_URL` to your actual HTTPS API hostname and run
-`npm.cmd run build`; missing/insecure values fail before bundling. API security
-headers do not configure the independently hosted static frontend. TLS, static
-CSP/headers, network restrictions, external log redaction and distributed abuse
-controls remain deployment responsibilities. No production infrastructure was
-created or verified by this local hardening task.
+- [Architecture and database design](docs/architecture.md)
+- [Deployment and exact environment settings](docs/deployment.md)
+- [Days 1-10 learning journal and interview questions](docs/learning-journal.md)
+- [Security contract](docs/production-security.md)
+- [Final release evidence](docs/release-verification.md)

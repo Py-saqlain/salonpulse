@@ -1,6 +1,6 @@
 {
   "status": "passed",
-  "checks_passed": 116,
+  "checks_passed": 120,
   "viewports": [
     1280,
     390,
@@ -30,6 +30,7 @@
   "live_payment_response_loss": true,
   "refresh_recovery": true,
   "staff_permissions": true,
+  "cold_start_feedback": true,
   "console_errors": [],
   "api_requests": 238
 }
