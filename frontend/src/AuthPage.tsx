@@ -9,6 +9,13 @@ export function AuthPage({ register }: { register: boolean }) {
   const auth = useAuth();
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [error, setError] = useState('');
+  const [connecting, setConnecting] = useState(false);
+  useEffect(() => {
+    setConnecting(false);
+    if (!auth.busy) return;
+    const timer = setTimeout(() => setConnecting(true), 4000);
+    return () => clearTimeout(timer);
+  }, [auth.busy]);
   const alert = useRef<HTMLDivElement>(null);
   useEffect(() => { if (error) alert.current?.focus(); }, [error]);
   async function submit(event: FormEvent<HTMLFormElement>) {
@@ -46,6 +53,7 @@ export function AuthPage({ register }: { register: boolean }) {
       <p className="auth-security"><ShieldCheck size={19} aria-hidden="true" /> Your business. Your workspace.</p></section>
     <section className="auth-panel" aria-labelledby="auth-title"><p className="eyebrow">{register ? 'START YOUR NEXT CHAPTER' : 'WELCOME BACK'}</p>
       <h2 id="auth-title">{register ? 'Create your salon account' : 'Log in to SalonPulse'}</h2><p className="auth-subtitle">{register ? 'Set up your business and owner account.' : 'A good day starts here. Let’s get you in.'}</p>
+      {connecting && auth.busy && <p role="status" className="auth-notice">Connecting securely. The free demo server may take about a minute to wake up. Please keep this page open.</p>}
       {auth.message && <p role="status" className="auth-notice">{auth.message}</p>}
       {error && <div ref={alert} tabIndex={-1} role="alert" className="booking-error">{error}</div>}
       <form onSubmit={submit} className="auth-form" aria-busy={auth.busy}>

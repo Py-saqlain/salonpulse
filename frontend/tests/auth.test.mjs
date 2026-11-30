@@ -109,3 +109,29 @@ test('production frontend contains no legacy business storage or sample director
     if (name === "PaymentContext.tsx") { assert.match(source, /storage: \(\) => localStorage/); assert.doesNotMatch(source, /setItem|getItem/); }
   }
 });
+
+test('public auth gets one cold-start budget without retrying writes', async () => {
+  const timers=[];const original=setTimeout;
+  globalThis.setTimeout=(callback,delay,...args)=>{timers.push(delay);return original(callback,delay,...args);};
+  let calls=0;
+  try {
+    const client=new api.ApiClient('https://api.example.com',{fetcher:async()=>{calls++;return Response.json({access_token:'synthetic',token_type:'bearer'});}});
+    await client.login({email:'synthetic@example.com',password:'synthetic'});
+    await client.me();
+    assert.deepEqual(timers,[65000,15000]);assert.equal(calls,2);
+  } finally {globalThis.setTimeout=original;}
+});
+
+test('rate limit feedback respects bounded Retry-After without automatic retries', async () => {
+  for (const header of ['60','0','-1','999999','private-marker']) {
+    let calls=0;
+    const client=new api.ApiClient('https://api.example.com',{fetcher:async()=>{calls++;return Response.json({detail:'Rate limited'},{status:429,headers:{'Retry-After':header}});}});
+    await assert.rejects(client.login({email:'synthetic@example.com',password:'synthetic'}),error=>{
+      assert.equal(error.status,429);assert.equal(error.retryAfterSeconds,header==='60'?60:null);
+      assert.equal(error.message.includes('private-marker'),false);
+      if(header==='60')assert.match(error.message,/60 seconds/);
+      return true;
+    });
+    assert.equal(calls,1);
+  }
+});

@@ -8,8 +8,9 @@ export type ValidationIssue = { loc: (string | number)[]; msg: string; type: str
 export class ApiError extends Error {
   readonly status: number;
   readonly fields: Record<string, string>;
-  constructor(status: number, message: string, fields: Record<string, string> = {}) {
-    super(message); this.name = 'ApiError'; this.status = status; this.fields = fields;
+  readonly retryAfterSeconds: number | null;
+  constructor(status: number, message: string, fields: Record<string, string> = {}, retryAfterSeconds: number | null = null) {
+    super(message); this.name = 'ApiError'; this.status = status; this.fields = fields; this.retryAfterSeconds = retryAfterSeconds;
   }
 }
 
@@ -52,7 +53,8 @@ export class ApiClient {
     if (options.body !== undefined) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
     const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
+    // Public auth may wake Render Free; never automatically retry a mutation.
+    const timeout = setTimeout(() => controller.abort(), options.public ? 65000 : 15000);
     const abort = () => controller.abort();
     options.signal?.addEventListener('abort', abort, { once: true });
     if (options.signal?.aborted) controller.abort();
@@ -81,10 +83,13 @@ export class ApiClient {
             if (field && typeof issue.msg === 'string') fields[field] = issue.msg;
           }
         }
-        const message = response.status >= 500 ? 'SalonPulse is temporarily unavailable. Please try again.'
+        const retryHeader = response.headers.get('Retry-After') ?? '';
+        const retryAfter = /^\d{1,6}$/.test(retryHeader) && Number(retryHeader) > 0 && Number(retryHeader) <= 86400 ? Number(retryHeader) : null;
+        const message = response.status === 429 ? (retryAfter ? `Too many attempts. Try again in ${retryAfter} seconds.` : 'Too many attempts. Please wait before trying again.')
+          : response.status >= 500 ? 'SalonPulse is temporarily unavailable. Please try again.'
           : response.status === 401 ? (token ? 'Your session has ended. Please log in again.' : 'Email or password is incorrect.')
           : typeof detail === 'string' ? detail : 'Please check the highlighted fields and try again.';
-        throw new ApiError(response.status, message, fields);
+        throw new ApiError(response.status, message, fields, response.status === 429 ? retryAfter : null);
       }
       return data as T;
     } finally {
