@@ -1,0 +1,35 @@
+{
+  "status": "passed",
+  "checks_passed": 116,
+  "viewports": [
+    1280,
+    390,
+    320,
+    768
+  ],
+  "screens": [
+    "dashboard",
+    "appointments",
+    "customers",
+    "staff",
+    "services",
+    "analytics",
+    "audit"
+  ],
+  "screenshots": [
+    "dashboard-desktop.png",
+    "appointments-desktop.png",
+    "customers-desktop.png",
+    "staff-desktop.png",
+    "services-desktop.png",
+    "analytics-desktop.png",
+    "audit-desktop.png",
+    "dashboard-mobile.png",
+    "payment-mobile.png"
+  ],
+  "live_payment_response_loss": true,
+  "refresh_recovery": true,
+  "staff_permissions": true,
+  "console_errors": [],
+  "api_requests": 238
+}
