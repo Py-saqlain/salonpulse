@@ -1,0 +1,14 @@
+backend/
+docs/
+.neon-setup/
+.agents/
+.codex/
+.aws/
+.git/
+.vercel/
+.env*
+frontend/node_modules/
+frontend/dist/
+frontend/.vercel/
+frontend/.env*
+frontend/tests/

@@ -258,8 +258,8 @@ endpoints. See [Neon pooling guidance](https://neon.com/docs/connect/connection-
 2. Set production `VITE_API_BASE_URL` to the real Render/custom HTTPS API origin.
    Set it separately for any staging environment. No backend/database/JWT secret
    belongs in Vercel build variables or `VITE_*`.
-3. Replace only `https://api.salon.example` in `vercel.json`'s CSP `connect-src`
-   with that same exact API origin and commit that public hostname change. The
+3. The CSP `connect-src` is pinned to `https://salonpulse-api.onrender.com`.
+   Keep it aligned with VITE_API_BASE_URL if the API origin changes. The
    deployment validator rejects mismatches and insecure script/frame policies.
 4. Add/verify the frontend custom domain and HTTPS certificate. Set that exact
    origin in backend CORS; API hosts go in backend TRUSTED_HOSTS, not CORS.
@@ -343,3 +343,90 @@ tested with mocks/guards; no role scripts had been applied. Task 5B subsequently
 verified Neon as recorded at the top of this document. Render/Vercel deployment,
 managed TLS/ingress and hosted browser checks remain pending. No Render Blueprint
 or Vercel deployment has been submitted to a hosting account.
+
+## Vercel Hobby portfolio deployment
+
+This deployment is a personal, noncommercial portfolio demonstration on Hobby.
+No Pro trial, paid add-ons, database, storage, functions or custom-domain purchase
+is required. The backend remains the existing Render Free service and Neon setup.
+The frontend contains only the public API URL; database and JWT secrets never
+belong in Vercel or any VITE_* variable.
+
+Before this deployment both public Render endpoints `/health` and `/health/db`
+returned HTTP 200 with `{"status":"ok"}`. A temporary live registration/login
+confirmed that the Render-issued JWT verifies with the previously rotated private
+production key. Profile/business requests passed and the exact temporary account
+and business were removed. Existing records and credentials were preserved.
+
+Frontend configuration is Vite, Node 24.x, root directory frontend, npm ci,
+output dist, and build command from frontend/vercel.json. Set production
+VITE_API_BASE_URL=https://salonpulse-api.onrender.com. CSP is pinned to that exact
+HTTPS API origin with no unsafe-inline, unsafe-eval or wildcard connections.
+Hash navigation requires no blanket rewrite. All 105 frontend tests, TypeScript,
+production build and deployment-policy validation passed with the live API origin.
+
+CLI: `npx --yes vercel@68.0.0`. Authenticate with `vercel login` in the user's
+browser if needed; never paste an API token or credentials into chat. Inspect
+existing projects and the selected account's plan before linking/creating a
+project. Use only a Hobby scope and preserve existing projects. A frontend-only
+CLI upload must run from frontend/ so backend and private Neon files are excluded.
+After linking, set the public production API variable and deploy with --prod.
+Do not enable paid features or accept a Pro trial.
+
+After obtaining the stable production URL, add its exact HTTPS origin to Render
+CORS_ORIGINS as a JSON array and Save and deploy. No trailing slash or wildcard
+vercel.app origin. Retain any other explicitly approved origins only if needed.
+CORS is a manual Render dashboard step; a successful static deployment alone does
+not prove browser authentication works. Verify preflight headers, login rendering,
+security/cache headers, asset loading and backend health after that update.
+Vercel's own dashboard authentication is separate from application login.
+
+Production frontend: **https://salonpulse-omega.vercel.app**.
+Vercel scope: `saqlainrashid350-1533s-projects`, verified plan **Hobby**.
+Project: `salonpulse`; the four pre-existing projects were left unchanged.
+Node is 24.x, Git repository is Py-saqlain/salonpulse, root directory frontend.
+Only VITE_API_BASE_URL was added as a public production configuration value.
+Project-level Vercel authentication protection is disabled for the public demo;
+SalonPulse's own authentication remains enforced by FastAPI.
+
+The user applied and confirmed this exact Render setting:
+`CORS_ORIGINS=["https://salonpulse-api.onrender.com","https://salonpulse-omega.vercel.app"]`.
+GET and login OPTIONS responses allow the exact frontend origin. Do not add
+Vercel preview origins or wildcard access. Keep HTTPS_ONLY=true and existing
+proxy/security settings. No migration or credential changes were required.
+
+CLI 68.0.0 was run through npx using existing authentication. Link the project
+from frontend/ if needed, then retain local ignored .vercel/project.json metadata
+at the repository root for root-directory CLI deployments. For this already-linked
+checkout, deploy from the repository root with:
+
+```powershell
+npx --yes vercel@68.0.0 deploy --prod --yes --scope saqlainrashid350-1533s-projects --logs
+```
+
+The root .vercelignore excludes backend, operator files, dotenv files, tests,
+node_modules and build artifacts. An initial upload using an all-files negation
+allowlist omitted the frontend directory; explicit exclusions fixed it. Remote
+npm ci, deployment-policy validation, TypeScript and Vite builds passed. A local
+favicon was added to eliminate browser 404s without relaxing CSP. No paid add-ons,
+functions, storage, database, domain purchase or Pro trial were provisioned.
+
+Public HTTPS smoke checks confirm HTTP 200, nosniff, frame denial, HSTS, exact API
+CSP, immutable hashed assets, desktop/mobile auth rendering and registration
+navigation. Mobile viewport 390px has no horizontal overflow. Required scripts
+and styles have no CSP violations. A Chrome-only HTTP/2 timeout was isolated by
+activating the page and using HTTP/1.1 with normal certificate verification;
+application security and network responses were not mocked or bypassed.
+
+
+Final live browser authentication passed on the production alias: registration,
+login, profile/business/workspace access, logout and login again. A fresh document
+requires login because JWTs stay in memory; no JWT was found in localStorage.
+There were zero console errors/CSP violations after the favicon fix. In-flight
+workspace reads were cancelled as expected during logout/refresh. The temporary
+browser-test owner and business were removed with identity-checked cleanup; no
+existing records were deleted. All 105 frontend tests, TypeScript, production
+build, hosted npm audit (zero findings) and deployment-policy checks passed.
+Both backend health endpoints remain mandatory public release checks. Render
+Free can sleep and the conservative shared auth limits still apply; Hobby/Free
+hosting provides a portfolio preview rather than a commercial availability SLA.
