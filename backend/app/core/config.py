@@ -110,13 +110,31 @@ class Settings(BaseSettings):
                 "RENDER_PLATFORM_REQUIRED": os.environ.get("RENDER") == "true",
                 "EXPECTED_RENDER_SERVICE_ID_MISMATCH": bool(re.fullmatch(r"srv-[a-z0-9]+", self.expected_render_service_id or ""))
                     and os.environ.get("RENDER_SERVICE_ID") == self.expected_render_service_id,
-                "RENDER_HOST_IDENTITY_MISMATCH": bool(re.fullmatch(r"[a-z0-9-]+\.onrender\.com", host))
-                    and self.trusted_hosts == [host]
-                    and os.environ.get("RENDER_EXTERNAL_URL") == "https://" + host,
             }
             for code, valid in checks.items():
                 if not valid:
                     raise ValueError(code)
+            if not re.fullmatch(r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.onrender\.com", host):
+                raise ValueError("RENDER_EXTERNAL_HOSTNAME_INVALID")
+            external_url = os.environ.get("RENDER_EXTERNAL_URL", "")
+            try:
+                origin = urlsplit(external_url)
+                valid_origin = (
+                    external_url == external_url.strip()
+                    and not any(ord(char) <= 32 or ord(char) == 127 for char in external_url)
+                    and origin.scheme == "https"
+                    and origin.netloc in {host, host + ":443"}
+                    and origin.path in {"", "/"}
+                    and not origin.query and not origin.fragment
+                )
+            except ValueError:
+                valid_origin = False
+            if not valid_origin:
+                raise ValueError("RENDER_EXTERNAL_URL_INVALID_OR_MISMATCH")
+            # The pinned platform's public hostname is authoritative. A copied
+            # manual host may be stale after Render assigns a unique suffix.
+            # Keep a single exact allowed host, never a request-derived value.
+            self.trusted_hosts = [host]
         if not self.production:
             return self
         if self.debug or not self.https_only:

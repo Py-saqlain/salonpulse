@@ -211,7 +211,7 @@ contract and shared authentication limits. The Blueprint now pins Singapore to m
 | `JWT_AUDIENCE` | `salonpulse-web` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` |
 | `CORS_ORIGINS` | JSON array of exact frontend origins, e.g. `["https://salon.example"]` |
-| `TRUSTED_HOSTS` | JSON array of exact API hosts, e.g. `["api.salon.example","YOUR-SERVICE.onrender.com"]` |
+| `TRUSTED_HOSTS` | Derived from validated Render metadata in `render_free`; exact configured hosts in `explicit` mode |
 | `TRUSTED_PROXIES` | `[]` in pinned Render Free mode; otherwise independently verified peers |
 | `PYTHONDONTWRITEBYTECODE` | `1` |
 | `PYTHON_VERSION` | `3.13.17` |

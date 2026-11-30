@@ -75,7 +75,7 @@ or slash. These two labels are explanatory, not environment variable names.
 | `JWT_ISSUER` | Actual `API_ORIGIN` |
 | `JWT_AUDIENCE` | `salonpulse-web` |
 | `ACCESS_TOKEN_EXPIRE_MINUTES` | `30` |
-| `TRUSTED_HOSTS` | JSON array containing the exact `API_HOST` |
+| `TRUSTED_HOSTS` | Omit in `render_free` mode; derived from validated Render metadata |
 | `CORS_ORIGINS` | JSON array of approved exact HTTPS frontend origins; see backend-only stage below |
 | `TRUSTED_PROXIES` | `[]`; never guess ingress CIDRs |
 | `PROXY_MODE` | `render_free` |
@@ -97,9 +97,9 @@ SQLAlchemy pool is bounded at 5 persistent + 5 overflow connections per process.
 
 Before Vercel exists, an exact API self-origin can be used as the temporary CORS
 allowlist, e.g. `["https://YOUR-SERVICE.onrender.com"]`. This satisfies the secure
-origin contract without allowing an unrelated browser frontend. Set the same
-hostname in `TRUSTED_HOSTS`, e.g. `["YOUR-SERVICE.onrender.com"]`. Replace these
-public examples with the assigned real hostname. Later explicitly approve the
+origin contract without allowing an unrelated browser frontend. The allowed
+hostname is derived from Render in `render_free` mode. Replace public origin
+examples with the assigned real hostname. Later explicitly approve the
 actual Vercel/custom frontend origin; never allow all `*.vercel.app`, localhost,
 plain HTTP or `*` in production. CORS is not authentication.
 
@@ -114,8 +114,11 @@ Set `PROXY_MODE=render_free`, `RENDER_PUBLIC_INGRESS_ONLY=true`,
 `EXPECTED_RENDER_SERVICE_ID=srv-dc5qrfm1egvs73cv593g` and `TRUSTED_PROXIES=[]`.
 The application checks these against Render's automatically supplied `RENDER`,
 `RENDER_SERVICE_ID`, `RENDER_EXTERNAL_HOSTNAME` and `RENDER_EXTERNAL_URL`.
-Do not manually fabricate or override these provider variables. The exact hostname
-must be the only `TRUSTED_HOSTS` entry. Keep `HTTPS_ONLY=true`.
+Do not manually fabricate or override these provider variables. After validating
+platform/service identity and the HTTPS origin, the application derives its only
+allowed hostname from `RENDER_EXTERNAL_HOSTNAME`. A stale copied TRUSTED_HOSTS
+list cannot override that host. Keep `HTTPS_ONLY=true`. Custom API domains need
+a separately reviewed explicit ingress configuration; they are not added here.
 
 Render redirects public HTTP to HTTPS and terminates TLS before forwarding HTTP
 into the container. Its Free services cannot receive private-network traffic.
@@ -182,9 +185,9 @@ availability guarantee. [Render Free limits](https://render.com/docs/free).
 In the existing service's Environment panel, import the updated private
 `.neon-setup/cloud/.env.runtime.render`, or add the four public settings above.
 Retain the rotated DATABASE_URL/JWT_SECRET_KEY and the existing Linux CA path.
-Use `JWT_ISSUER=https://salonpulse-api.onrender.com`,
-`TRUSTED_HOSTS=["salonpulse-api.onrender.com"]` and the backend-only temporary
-`CORS_ORIGINS=["https://salonpulse-api.onrender.com"]` until Vercel is deployed.
+Use the actual `API_ORIGIN` for JWT_ISSUER and the backend-only temporary
+CORS_ORIGINS allowlist until Vercel is deployed; successful startup prints the
+verified public origin.
 Save, then Manual Deploy > Deploy latest commit. The build/start commands above
 are unchanged. Do not add migration credentials or run migrations at startup.
 
@@ -249,3 +252,40 @@ frontend tests, TypeScript, production build, pip check, UTF-8 checks and secret
 scan pass. No database checks were run in this follow-up and neither database
 was modified. The private Render template now uses SALONPULSE_DEBUG=false while
 all credential values and local/migration configuration are preserved.
+
+## Host identity startup fix
+
+The 30 November logs fail with RENDER_HOST_IDENTITY_MISMATCH roughly seven
+seconds after the start command, then restart. They do not show a long-running
+build or database operation. The old combined check required a manually copied
+TRUSTED_HOSTS list and a byte-exact external URL. This log cannot distinguish a
+stale manual hostname from an equivalent URL with a trailing slash.
+
+The host allowlist is now derived from validated Render platform metadata after
+the expected service ID has been checked. Exactly one valid onrender.com host is
+allowed. HTTPS origins permit only an absent port or port 443, and an empty/root
+path. Arbitrary domains, credentials, non-HTTPS origins, other ports, paths,
+queries, fragments and control characters remain rejected. No request header is
+used to select the canonical hostname. Explicit mode remains unchanged.
+
+For the existing service, remove the manually configured TRUSTED_HOSTS entry
+(optional: a valid stale list is ignored in render_free mode). If manually added,
+remove overrides for RENDER, RENDER_SERVICE_ID, RENDER_EXTERNAL_HOSTNAME and
+RENDER_EXTERNAL_URL so Render supplies them. Keep EXPECTED_RENDER_SERVICE_ID,
+RENDER_PUBLIC_INGRESS_ONLY, SALONPULSE_DEBUG, HTTPS_ONLY and credentials unchanged.
+Do not remove our RENDER_PUBLIC_INGRESS_ONLY acknowledgement.
+
+Deploy the latest commit with the existing build/start commands. A successful
+settings check prints the verified public origin (never credentials). Metadata
+failures now identify RENDER_EXTERNAL_HOSTNAME_INVALID or
+RENDER_EXTERNAL_URL_INVALID_OR_MISMATCH rather than the old combined code.
+If startup exits 78, act on that diagnostic rather than waiting through retries.
+Provider variable definitions: https://render.com/docs/environment-variables.
+
+This follow-up does not connect to or modify either database.
+
+Host-fix verification: 270 backend tests discovered, 146 passed and 124 live DB
+tests skipped. New cases cover stale/default host settings, exact host rejection,
+HTTPS root equivalence, unsafe origin rejection and precise redacted diagnostics.
+The real HTTP startup regression also uses a stale manual host and passes.
+Pip check passes. No frontend files, credentials or database objects are changed.

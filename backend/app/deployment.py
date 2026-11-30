@@ -46,7 +46,8 @@ def safe_diagnostic(error):
         render_codes = ('RENDER_MODE_REQUIRES_PRODUCTION_HTTPS',
                         'RENDER_MODE_REQUIRES_EMPTY_TRUSTED_PROXIES',
                         'RENDER_PUBLIC_INGRESS_ONLY_REQUIRED','RENDER_PLATFORM_REQUIRED',
-                        'EXPECTED_RENDER_SERVICE_ID_MISMATCH','RENDER_HOST_IDENTITY_MISMATCH')
+                        'EXPECTED_RENDER_SERVICE_ID_MISMATCH','RENDER_HOST_IDENTITY_MISMATCH',
+                        'RENDER_EXTERNAL_HOSTNAME_INVALID','RENDER_EXTERNAL_URL_INVALID_OR_MISMATCH')
         policies = {**{code:code for code in render_codes},
             'Production requires DEBUG=false and HTTPS_ONLY=true':'DEBUG_HTTPS_POLICY',
             'Production requires explicit HTTPS frontend CORS origins':'CORS_ORIGINS_POLICY',
@@ -178,7 +179,9 @@ def check_runtime():
     if settings.proxy_mode == 'explicit' and not settings.trusted_proxies:
         raise DeploymentError('PROXY_CONFIGURATION:configure verified peers or pinned Render Free mode')
     from app.core.config_diagnostics import debug_source_summary
-    print('Runtime settings and transport policy verified; ' + debug_source_summary())
+    print('Runtime settings and transport policy verified; ' + debug_source_summary(), flush=True)
+    if settings.proxy_mode == 'render_free':
+        print('Render public origin verified: https://' + settings.trusted_hosts[0], flush=True)
     url = target_url(settings.database_url, os.environ.get('DEPLOY_DATABASE_HOST', ''),
                      os.environ.get('DEPLOY_DATABASE_NAME', ''), 'salonpulse_runtime')
     ca = url.query['sslrootcert']

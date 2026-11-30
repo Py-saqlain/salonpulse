@@ -23,7 +23,6 @@
       {"key": "JWT_SECRET_KEY", "sync": false},
       {"key": "JWT_ISSUER", "sync": false},
       {"key": "CORS_ORIGINS", "sync": false},
-      {"key": "TRUSTED_HOSTS", "sync": false},
       {"key": "DEPLOY_DATABASE_HOST", "sync": false},
       {"key": "DEPLOY_DATABASE_NAME", "value": "salonpulse_prod"},
       {"key": "PROXY_MODE", "value": "render_free"},
